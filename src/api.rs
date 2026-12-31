@@ -15,7 +15,8 @@ use std::{
 
 pub const BASE: &str = crate::config::DEFAULT_API_BASE;
 pub const MAX_UPLOAD: u64 = 20 * 1024 * 1024;
-const MAX_DOWNLOAD: u64 = 100 * 1024 * 1024;
+// An 8K PNG can exceed 100 MiB, and the task is already billed by then.
+const MAX_DOWNLOAD: u64 = 512 * 1024 * 1024;
 #[derive(Clone)]
 pub struct Api {
     base: String,
@@ -39,7 +40,7 @@ impl Api {
             .redirect(Policy::limited(5))
             .retry(reqwest::retry::never())
             .connect_timeout(Duration::from_secs(30))
-            .timeout(Duration::from_secs(60))
+            .timeout(Duration::from_secs(600))
             .build()?;
         Ok(Self {
             base: base.trim_end_matches('/').into(),
@@ -278,7 +279,7 @@ impl Api {
             .read_to_end(&mut bytes)
             .context("Cannot read image download")?;
         if bytes.len() as u64 > MAX_DOWNLOAD {
-            bail!("Download exceeds 100 MiB");
+            bail!("Download exceeds 512 MiB");
         }
         image_format(&bytes)?;
         Ok(bytes)
