@@ -23,7 +23,7 @@ Quote exact visible text. Specify hierarchy, label placement, reading order and 
 
 ## Transparency
 
-GPT Image 2.5 supports native `--background transparent` with PNG or WebP. Ask for a complete, uncropped subject and inspect alpha and edges. Read [chroma-key.md](chroma-key.md) only for a keyed-image workflow. Do not promise that a white-looking background is transparent.
+GPT Image 2.5/2.6 support native `--background transparent` with PNG or WebP; Nano Banana 3 with PNG only. Ask for a complete, uncropped subject and inspect alpha and edges. Read [chroma-key.md](chroma-key.md) only for a keyed-image workflow. Do not promise that a white-looking background is transparent.
 
 ## Iteration
 

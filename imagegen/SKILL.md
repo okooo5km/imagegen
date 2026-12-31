@@ -42,11 +42,11 @@ imagegen generate --prompt "A ceramic teapot in soft studio light" --aspect-rati
 imagegen edit --image "product photo.png" --prompt "Change only the background to warm gray; preserve the product and lettering" --out output/product-edited.png
 ```
 
-Local references upload to APIMart as temporary public URLs before generation; use only authorized input images. GPT Image 2.5 accepts up to 16 references. Edits preserve the input proportions by default, ignoring saved size/aspect ratio. An explicit `--size`, `--aspect-ratio`, or `--use-default-size` changes that behavior. `--size` takes **exact pixels or auto**, not a ratio.
+Local references upload to APIMart as temporary public URLs before generation; use only authorized input images. GPT Image 2.5/2.6 accept up to 16 references; Nano Banana 3 up to 14. Edits preserve the input proportions by default, ignoring saved size/aspect ratio. An explicit `--size`, `--aspect-ratio`, or `--use-default-size` changes that behavior. `--size` takes **exact pixels or auto**, not a ratio.
 
 `--dry-run` validates without a key, HTTP calls, uploads or output directory creation. Unsupported parameters fail locally; no silent model switch or parameter removal. Prompt guidance: [references/prompting.md](references/prompting.md). Examples: [references/sample-prompts.md](references/sample-prompts.md).
 
-Use `--background transparent --output-format png` (or WebP) for native GPT Image 2.5 transparency. Inspect alpha and edges. The optional local `remove-chroma-key` command is also native Rust; read [references/chroma-key.md](references/chroma-key.md) when needed. Masks require the `gpt-image-2-official` profile and are validated locally/in memory.
+Use `--background transparent --output-format png` (or WebP) for native GPT Image 2.5/2.6 transparency (Nano Banana 3: PNG only). Inspect alpha and edges. The optional local `remove-chroma-key` command is also native Rust; read [references/chroma-key.md](references/chroma-key.md) when needed. Masks require a GPT Image 2.6 profile or `gpt-image-2-official` and are validated locally/in memory. Nano Banana 3 takes aspect ratios or `auto` (no exact pixels), no quality or compression; see [references/models-and-pricing.md](references/models-and-pricing.md).
 
 ## Models, batches and recovery
 

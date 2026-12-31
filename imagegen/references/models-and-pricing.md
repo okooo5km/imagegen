@@ -6,11 +6,18 @@ Verified against APIMART documentation and public endpoints on 2026-09-12. Query
 | --- | --- | --- |
 | `gpt-image-2.5-flare` | Default; routine generation and editing | 1–4 |
 | `gpt-image-2.5-sunburst` | Precision editing | 1–4 |
+| `gpt-image-2.6-flare` | GPT Image 2.6; 2.5 parameters plus masks | 1–4 |
+| `gpt-image-2.6-sunburst` | GPT Image 2.6; 2.5 parameters plus masks | 1–4 |
+| `gemini-nano-banana-3` | Extreme ratios, up to 8K, Google search | 1–4 (1 for 8K or search) |
 | `gpt-image-2` | Legacy minimal parameter profile | 1 |
 | `gpt-image-2-official` | Legacy quality controls and masks | 1–4 |
 | `gemini-3.1-flash-image-preview` | Google search/image grounding | 1–4 |
 
 The two 2.5 models accept the same parameter contract. Use low, medium, high, xhigh, max or auto quality; the CLI defaults to medium to avoid auto reserving the maximum quality budget. 2.5 supports all 15 documented aspect ratios at 1K/2K/4K, plus exact dimensions validated locally. The size tier is not a promise that every side is that many pixels: square 4K maps to 2880×2880. Exact dimensions ignore the resolution field. For edits, omitting size lets the service infer dimensions from references.
+
+The two 2.6 models take the same still-image parameters as 2.5 in this CLI, including the medium quality default, and also accept a PNG alpha mask (`--mask`, transparent areas are edited) with at least one `--image`. GIF, SVG, markup and `complexity` are not exposed.
+
+`gemini-nano-banana-3` supports generation and reference editing with `auto` or 1:1, 1:4, 1:8, 2:3, 3:2, 3:4, 4:1, 4:3, 4:5, 5:4, 8:1, 9:16, 16:9, 21:9; exact pixel sizes are rejected. Resolution is 1k, 2k, 4k or 8k (8k needs n=1 and cannot be a saved default). Up to 14 references (service limits: 20 MB each, 64 MB total). Output is png (CLI default) or jpeg; transparency requires png. Quality, compression, moderation and masks are not supported. `--google-search` requires n=1; `--google-image-search` also requires `--google-search`. Upscaling, layer decomposition and SVG are not exposed.
 
 Local reference files must be PNG/JPEG/WebP/GIF, at most 20 MiB each. They upload using `POST /v1/uploads/images`; generation receives URL strings, never Base64. Upload URLs are public and temporary (72 hours according to the upload documentation).
 
@@ -35,6 +42,8 @@ The public 2.5 quote observed on 2026-09-12 was USD per million tokens: text inp
 ## Authoritative references
 
 - [GPT Image 2.5 request contract](https://docs.apimart.ai/en/api-reference/images/gpt-image-2.5/generation)
+- [GPT Image 2.6 request contract](https://docs.apimart.ai/en/api-reference/images/gpt-image-2.6/generation)
+- [Nano Banana 3 request contract](https://docs.apimart.ai/en/api-reference/images/gemini-nano-banana-3/generation)
 - [Model metadata API](https://docs.apimart.ai/en/api-reference/texts/models/list)
 - [Public pricing contract](https://docs.apimart.ai/en/api-reference/texts/qwen3.8-max/pricing) — generic TokenPricingV2 contract despite the URL name
 - [Image uploads](https://docs.apimart.ai/en/api-reference/uploads/images)

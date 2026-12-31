@@ -6,6 +6,9 @@ use serde::{Deserialize, Serialize};
 pub const MODELS: &[&str] = &[
     "gpt-image-2.5-flare",
     "gpt-image-2.5-sunburst",
+    "gpt-image-2.6-flare",
+    "gpt-image-2.6-sunburst",
+    "gemini-nano-banana-3",
     "gpt-image-2-official",
     "gpt-image-2",
     "gemini-3.1-flash-image-preview",
@@ -14,11 +17,25 @@ pub const RATIOS: &[&str] = &[
     "auto", "1:1", "3:2", "2:3", "4:3", "3:4", "5:4", "4:5", "16:9", "9:16", "2:1", "1:2", "21:9",
     "9:21", "3:1", "1:3",
 ];
+pub const NANO_BANANA_RATIOS: &[&str] = &[
+    "auto", "1:1", "1:4", "1:8", "2:3", "3:2", "3:4", "4:1", "4:3", "4:5", "5:4", "8:1", "9:16",
+    "16:9", "21:9",
+];
 pub fn is_25(m: &str) -> bool {
     matches!(m, "gpt-image-2.5-flare" | "gpt-image-2.5-sunburst")
 }
+pub fn is_26(m: &str) -> bool {
+    matches!(m, "gpt-image-2.6-flare" | "gpt-image-2.6-sunburst")
+}
+pub fn is_nano_banana_3(m: &str) -> bool {
+    m == "gemini-nano-banana-3"
+}
+/// GPT Image 2.5 and 2.6 share one still-image parameter contract.
+fn gpt_flex(m: &str) -> bool {
+    is_25(m) || is_26(m)
+}
 pub fn rich(m: &str) -> bool {
-    is_25(m) || m == "gpt-image-2-official"
+    gpt_flex(m) || m == "gpt-image-2-official"
 }
 pub fn validate_model(m: &str) -> Result<()> {
     if !MODELS.contains(&m) {
@@ -29,7 +46,7 @@ pub fn validate_model(m: &str) -> Result<()> {
     Ok(())
 }
 pub fn validate_ratio(s: &str) -> Result<()> {
-    if !RATIOS.contains(&s) {
+    if !RATIOS.contains(&s) && !NANO_BANANA_RATIOS.contains(&s) {
         bail!("Unknown aspect ratio: {s}");
     }
     Ok(())
@@ -97,6 +114,7 @@ pub fn build(
         .or(d.model.as_deref())
         .unwrap_or(DEFAULT_MODEL);
     validate_model(model)?;
+    let nano = is_nano_banana_3(model);
     let prompt = input.prompt.as_deref().unwrap_or("");
     if prompt.trim().is_empty() {
         bail!("A non-empty prompt is required");
@@ -129,17 +147,32 @@ pub fn build(
     } else {
         None
     });
+    // Nano Banana 3 treats `auto` as a ratio, so the resolution still applies.
+    let (size, ratio) = match size {
+        Some("auto") if nano => (None, Some("auto")),
+        _ => (size, ratio),
+    };
     if let Some(size) = size {
+        if nano {
+            bail!("{model} does not support exact pixel sizes; use aspect_ratio + resolution");
+        }
         validate_size(size)?;
-        if !is_25(model) {
-            bail!("Exact size/auto requires a GPT Image 2.5 profile");
+        if !gpt_flex(model) {
+            bail!("Exact size/auto requires a GPT Image 2.5 or 2.6 profile");
         }
         p["size"] = size.into();
     } else {
         if let Some(ratio) = ratio.or(if edit { None } else { Some("1:1") }) {
             validate_ratio(ratio)?;
-            if !is_25(model)
-                && !["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "21:9"].contains(&ratio)
+            if nano {
+                if !NANO_BANANA_RATIOS.contains(&ratio) {
+                    bail!("Unsupported ratio for {model}: {ratio}");
+                }
+            } else if gpt_flex(model) {
+                if !RATIOS.contains(&ratio) {
+                    bail!("Unsupported ratio for {model}: {ratio}");
+                }
+            } else if !["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "21:9"].contains(&ratio)
             {
                 bail!("Unsupported ratio for legacy model: {ratio}");
             }
@@ -150,10 +183,18 @@ pub fn build(
             .as_deref()
             .or(d.resolution.as_deref())
             .unwrap_or("1k");
-        if !["1k", "2k", "4k"].contains(&resolution) {
+        if nano {
+            if !["1k", "2k", "4k", "8k"].contains(&resolution) {
+                bail!("resolution must be 1k, 2k, 4k or 8k for {model}");
+            }
+            if resolution == "8k" && n != 1 {
+                bail!("8k requires n=1");
+            }
+        } else if !["1k", "2k", "4k"].contains(&resolution) {
             bail!("resolution must be 1k, 2k or 4k");
         }
-        if !is_25(model)
+        if !gpt_flex(model)
+            && !nano
             && resolution == "4k"
             && !["16:9", "9:16", "21:9"].contains(&p["size"].as_str().unwrap_or(""))
         {
@@ -173,7 +214,7 @@ pub fn build(
         ),
     ] {
         if let Some(value) = v {
-            if !rich(model) {
+            if !rich(model) && !(nano && name != "quality") {
                 bail!(
                     "{model} does not support {name}; unset the saved default or choose another model"
                 );
@@ -181,16 +222,23 @@ pub fn build(
             p[name] = value.as_str().into();
         }
     }
-    if is_25(model) && p.get("quality").is_none() {
+    // Upstream returns JPEG for opaque images by default; keep the CLI's PNG default.
+    if nano && p.get("output_format").is_none() {
+        p["output_format"] = "png".into();
+    }
+    if gpt_flex(model) && p.get("quality").is_none() {
         p["quality"] = "medium".into();
     }
     if let Some(q) = p["quality"].as_str()
         && !["auto", "low", "medium", "high"].contains(&q)
-        && !(is_25(model) && ["xhigh", "max"].contains(&q))
+        && !(gpt_flex(model) && ["xhigh", "max"].contains(&q))
     {
         bail!("Invalid quality for {model}");
     }
     let fmt = p["output_format"].as_str().unwrap_or("png");
+    if nano && !["png", "jpeg"].contains(&fmt) {
+        bail!("output_format must be png or jpeg for {model}");
+    }
     if !["png", "jpeg", "webp"].contains(&fmt) {
         bail!("output_format must be png, jpeg or webp");
     }
@@ -221,9 +269,9 @@ pub fn build(
     ] {
         if let Some(value) = value {
             let supported = if flag == "official_fallback" {
-                !rich(model)
+                !rich(model) && !nano
             } else {
-                model == "gemini-3.1-flash-image-preview"
+                nano || model == "gemini-3.1-flash-image-preview"
             };
             if !supported {
                 bail!("Unsupported parameter {flag} for {model}");
@@ -231,8 +279,23 @@ pub fn build(
             p[flag] = value.into();
         }
     }
+    if nano {
+        let search = p["google_search"] == true;
+        if p["google_image_search"] == true && !search {
+            bail!("google_image_search requires google_search for {model}");
+        }
+        if search && n != 1 {
+            bail!("Search requires n=1 for {model}");
+        }
+    }
     if edit {
-        let cap = if rich(model) { 16 } else { 8 };
+        let cap = if rich(model) {
+            16
+        } else if nano {
+            14
+        } else {
+            8
+        };
         if input.image_urls.len() > cap {
             bail!("At most {cap} reference images supported");
         }
@@ -242,8 +305,10 @@ pub fn build(
         p["image_urls"] = serde_json::json!(input.image_urls);
     }
     if let Some(mask) = &input.mask_url {
-        if model != "gpt-image-2-official" || !edit {
-            bail!("Masks require gpt-image-2-official and a reference image");
+        if !(is_26(model) || model == "gpt-image-2-official") || !edit {
+            bail!(
+                "Masks require a GPT Image 2.6 profile or gpt-image-2-official, and a reference image"
+            );
         }
         crate::api::validate_reference(mask)?;
         crate::api::validate_local_mask(mask, &input.image_urls[0])?;

@@ -401,3 +401,225 @@ fn config_path_and_reset_recover_invalid_file() {
     ok(t.path(), &["config", "reset"]);
     ok(t.path(), &["doctor"]);
 }
+const NANO: &str = "gemini-nano-banana-3";
+fn with(model: &str) -> Input {
+    Input {
+        model: Some(model.into()),
+        ..prompt()
+    }
+}
+fn rejected(input: Input) {
+    let label = format!("{input:?}");
+    assert!(
+        models::build(&input, &Config::default(), None, false).is_err(),
+        "accepted {label}"
+    );
+}
+fn refs(count: usize) -> Vec<String> {
+    vec!["https://example.com/a.png".into(); count]
+}
+#[test]
+fn gpt_26_matches_25_contract() {
+    for model in ["gpt-image-2.6-flare", "gpt-image-2.6-sunburst"] {
+        let p = payload(
+            Input {
+                aspect_ratio: Some("3:1".into()),
+                resolution: Some("4k".into()),
+                quality: Some("max".into()),
+                output_format: Some("webp".into()),
+                output_compression: Some(80),
+                n: Some(4),
+                image_urls: refs(16),
+                mask_url: Some("https://example.com/m.png".into()),
+                ..with(model)
+            },
+            Config::default(),
+        );
+        assert_eq!(
+            p,
+            json!({"model":model,"prompt":"tea","n":4,"size":"3:1","resolution":"4k",
+                "quality":"max","output_format":"webp","output_compression":80,
+                "image_urls":refs(16),"mask_url":"https://example.com/m.png"})
+        );
+        assert_eq!(payload(with(model), Config::default())["quality"], "medium");
+        let exact = Input {
+            size: Some("1600x1200".into()),
+            ..with(model)
+        };
+        assert_eq!(payload(exact, Config::default())["size"], "1600x1200");
+        for bad in [
+            Input {
+                aspect_ratio: Some("1:8".into()),
+                ..with(model)
+            },
+            Input {
+                resolution: Some("8k".into()),
+                ..with(model)
+            },
+            Input {
+                image_urls: refs(17),
+                ..with(model)
+            },
+            Input {
+                mask_url: Some("https://example.com/m.png".into()),
+                ..with(model)
+            },
+            Input {
+                google_search: Some(true),
+                ..with(model)
+            },
+            Input {
+                official_fallback: Some(true),
+                ..with(model)
+            },
+        ] {
+            rejected(bad);
+        }
+    }
+}
+#[test]
+fn nano_banana_3_payloads() {
+    let p = payload(with(NANO), Config::default());
+    assert_eq!(
+        p,
+        json!({"model":NANO,"prompt":"tea","n":1,"size":"1:1","resolution":"1k","output_format":"png"})
+    );
+    for ratio in models::NANO_BANANA_RATIOS {
+        let input = Input {
+            aspect_ratio: Some((*ratio).into()),
+            ..with(NANO)
+        };
+        assert_eq!(payload(input, Config::default())["size"], *ratio);
+    }
+    let auto = Input {
+        size: Some("auto".into()),
+        ..with(NANO)
+    };
+    let p = payload(auto, Config::default());
+    assert_eq!(p["size"], "auto");
+    assert_eq!(p["resolution"], "1k");
+    let edit = Input {
+        image_urls: refs(14),
+        background: Some("transparent".into()),
+        resolution: Some("4k".into()),
+        n: Some(4),
+        ..with(NANO)
+    };
+    let p = payload(edit, Config::default());
+    assert!(p.get("size").is_none());
+    assert!(p.get("quality").is_none());
+    assert_eq!(p["background"], "transparent");
+    let search = Input {
+        google_search: Some(true),
+        google_image_search: Some(true),
+        resolution: Some("8k".into()),
+        output_format: Some("jpeg".into()),
+        ..with(NANO)
+    };
+    let p = payload(search, Config::default());
+    assert_eq!(p["google_search"], true);
+    assert_eq!(p["google_image_search"], true);
+    assert_eq!(p["resolution"], "8k");
+}
+#[test]
+fn nano_banana_3_rejects_unsupported() {
+    for bad in [
+        Input {
+            size: Some("1600x1200".into()),
+            ..with(NANO)
+        },
+        Input {
+            aspect_ratio: Some("2:1".into()),
+            ..with(NANO)
+        },
+        Input {
+            resolution: Some("8k".into()),
+            n: Some(2),
+            ..with(NANO)
+        },
+        Input {
+            n: Some(5),
+            ..with(NANO)
+        },
+        Input {
+            image_urls: refs(15),
+            ..with(NANO)
+        },
+        Input {
+            output_format: Some("webp".into()),
+            ..with(NANO)
+        },
+        Input {
+            output_format: Some("jpeg".into()),
+            background: Some("transparent".into()),
+            ..with(NANO)
+        },
+        Input {
+            quality: Some("high".into()),
+            ..with(NANO)
+        },
+        Input {
+            output_format: Some("jpeg".into()),
+            output_compression: Some(80),
+            ..with(NANO)
+        },
+        Input {
+            moderation: Some("low".into()),
+            ..with(NANO)
+        },
+        Input {
+            official_fallback: Some(true),
+            ..with(NANO)
+        },
+        Input {
+            google_search: Some(true),
+            n: Some(2),
+            ..with(NANO)
+        },
+        Input {
+            google_image_search: Some(true),
+            ..with(NANO)
+        },
+        Input {
+            image_urls: refs(1),
+            mask_url: Some("https://example.com/m.png".into()),
+            ..with(NANO)
+        },
+    ] {
+        rejected(bad);
+    }
+    let saved = Config {
+        defaults: Defaults {
+            quality: Some("high".into()),
+            ..Defaults::default()
+        },
+        ..Config::default()
+    };
+    assert!(models::build(&with(NANO), &saved, None, false).is_err());
+}
+#[test]
+fn older_profiles_keep_their_limits() {
+    assert_eq!(
+        payload(prompt(), Config::default()),
+        json!({"model":"gpt-image-2.5-flare","prompt":"tea","n":1,"size":"1:1","resolution":"1k","quality":"medium"})
+    );
+    for model in [
+        "gpt-image-2.5-flare",
+        "gpt-image-2",
+        "gemini-3.1-flash-image-preview",
+    ] {
+        rejected(Input {
+            aspect_ratio: Some("1:4".into()),
+            ..with(model)
+        });
+        rejected(Input {
+            resolution: Some("8k".into()),
+            ..with(model)
+        });
+    }
+    rejected(Input {
+        image_urls: refs(1),
+        mask_url: Some("https://example.com/m.png".into()),
+        ..prompt()
+    });
+}

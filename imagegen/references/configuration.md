@@ -35,10 +35,10 @@ poll_interval = 4
 | --- | --- | --- |
 | model | Bundled runnable model ID | gpt-image-2.5-flare |
 | api_base | Absolute http(s) endpoint | https://api.apimart.ai |
-| aspect_ratio | auto or one of the 15 documented ratios | 1:1 for generation |
+| aspect_ratio | auto or a ratio the chosen model supports | 1:1 for generation |
 | size | auto or valid WIDTHxHEIGHT | unset |
-| resolution | 1k, 2k, 4k | 1k |
-| quality | low, medium, high, xhigh, max, auto | medium on GPT Image 2.5; provider default on legacy profiles |
+| resolution | 1k, 2k, 4k (8k for gemini-nano-banana-3 only as `--resolution`) | 1k |
+| quality | low, medium, high, xhigh, max, auto | medium on GPT Image 2.5/2.6; not supported by gemini-nano-banana-3; provider default on legacy profiles |
 | output_format | png, jpeg, webp | png |
 | background | auto, opaque, transparent | provider default |
 | n | 1–4 (model-specific caps apply) | 1 |

@@ -949,7 +949,7 @@ fn run() -> Result<()> {
         Command::Config {
             command: ConfigCommand::Show,
         } => emit(
-            &json!({"path":dir.join("config.toml"),"effective_api_base":config::resolve_api_base(&dir)?,"saved":conf,"effective_model":model_env().or(conf.defaults.model.clone()).unwrap_or(config::DEFAULT_MODEL.into()),"built_in_defaults":{"aspect_ratio":"1:1","resolution":"1k","quality":"medium (GPT Image 2.5)","output_format":"png","n":1,"timeout":600,"poll_interval":4,"concurrency":2}}),
+            &json!({"path":dir.join("config.toml"),"effective_api_base":config::resolve_api_base(&dir)?,"saved":conf,"effective_model":model_env().or(conf.defaults.model.clone()).unwrap_or(config::DEFAULT_MODEL.into()),"built_in_defaults":{"aspect_ratio":"1:1","resolution":"1k","quality":"medium (GPT Image 2.5/2.6)","output_format":"png","n":1,"timeout":600,"poll_interval":4,"concurrency":2}}),
         ),
         Command::Config {
             command: ConfigCommand::Set { key, value },

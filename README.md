@@ -8,7 +8,7 @@
 
 中文 · [English](README.en.md)
 
-默认 **gpt-image-2.5-flare**，支持 **gpt-image-2.5-sunburst**。覆盖 macOS、Linux、Windows 的 x64 与 ARM64；运行时无需 Python、Node.js、Rust 编译器、Pillow 或 OpenSSL。
+默认 **gpt-image-2.5-flare**，支持 **gpt-image-2.5-sunburst**、**gpt-image-2.6-flare**、**gpt-image-2.6-sunburst** 和 **gemini-nano-banana-3**。覆盖 macOS、Linux、Windows 的 x64 与 ARM64；运行时无需 Python、Node.js、Rust 编译器、Pillow 或 OpenSSL。
 
 作者：**okooo5km(十里)**。更多创作技能与 YouMind 作品：[sink.5km.tech/skills](https://sink.5km.tech/skills)。
 
@@ -177,7 +177,7 @@ imagegen generate --prompt "A ceramic mug" --size 1600x1200 --dry-run
 
 `--dry-run` 不需要密钥、不联网、不上传、不创建输出目录。长提示词和复杂引号用 UTF-8 的 `--prompt-file`；BOM、CRLF、中文与空格路径均受测试覆盖。
 
-编辑默认保留输入比例，不套用保存的比例/精确尺寸。显式传入尺寸参数，或加 `--use-default-size`，才会改变这一点。重复 `--image` 可传多张参考图，GPT Image 2.5 最多 16 张。
+编辑默认保留输入比例，不套用保存的比例/精确尺寸。显式传入尺寸参数，或加 `--use-default-size`，才会改变这一点。重复 `--image` 可传多张参考图，GPT Image 2.5/2.6 最多 16 张，Nano Banana 3 最多 14 张。
 
 本地 PNG/JPEG/WebP/GIF 图片先上传到 APIMART，得到临时**公开 URL**再生成；单文件上限 20 MiB。不要上传无权分享的素材。结果会下载到本机，避免依赖即将过期的链接。图片内容、文字和透明通道仍需检查。
 
@@ -202,6 +202,9 @@ imagegen prices --model gpt-image-2.5-flare --json
 | --- | --- | --- |
 | **gpt-image-2.5-flare** | 默认；日常生图和编辑 | 1–4 |
 | **gpt-image-2.5-sunburst** | 注重编辑精度 | 1–4 |
+| gpt-image-2.6-flare | 参数同 2.5，支持蒙版 | 1–4 |
+| gpt-image-2.6-sunburst | 参数同 2.5，支持蒙版 | 1–4 |
+| gemini-nano-banana-3 | 比例含 1:8、8:1，最高 8K，Google 搜索 | 1–4（8K 和搜索时为 1） |
 | gpt-image-2 | 旧版精简参数 | 1 |
 | gpt-image-2-official | 旧版质量控制与蒙版 | 1–4 |
 | gemini-3.1-flash-image-preview | Google 搜索辅助 | 1–4 |

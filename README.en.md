@@ -6,7 +6,7 @@
 
 [中文](README.md) · English
 
-Default: **gpt-image-2.5-flare**, with **gpt-image-2.5-sunburst** support. Prebuilt binaries cover macOS, Linux and Windows on x64 and ARM64. No Python, Node.js, Rust compiler, Pillow or OpenSSL installation is required to run them.
+Default: **gpt-image-2.5-flare**, with **gpt-image-2.5-sunburst**, **gpt-image-2.6-flare**, **gpt-image-2.6-sunburst** and **gemini-nano-banana-3** support. Prebuilt binaries cover macOS, Linux and Windows on x64 and ARM64. No Python, Node.js, Rust compiler, Pillow or OpenSSL installation is required to run them.
 
 By **okooo5km(十里)**. [More skills and the author's YouMind work](https://sink.5km.tech/skills).
 
@@ -118,7 +118,7 @@ imagegen generate --prompt "A ceramic mug" --size 1600x1200 --dry-run
 
 Dry runs do not require keys, network calls, uploads or output directory creation. UTF-8 BOM/CRLF and Unicode/space paths are supported. Unsupported parameters fail before billing. Existing outputs are protected unless `--force` is provided.
 
-Local PNG/JPEG/WebP/GIF references (at most 20 MiB each) upload as temporary public URLs before generation. GPT Image 2.5 supports up to 16 references. Only upload authorized material. Inspect content, text and alpha after download; a successful request does not prove visual correctness.
+Local PNG/JPEG/WebP/GIF references (at most 20 MiB each) upload as temporary public URLs before generation. GPT Image 2.5/2.6 support up to 16 references; Nano Banana 3 up to 14. Only upload authorized material. Inspect content, text and alpha after download; a successful request does not prove visual correctness.
 
 Optional native local processing:
 
@@ -135,7 +135,7 @@ imagegen models --live --prices --json
 imagegen prices --model gpt-image-2.5-flare --json
 ```
 
-Bundled runnable profiles: Flare, Sunburst, gpt-image-2, gpt-image-2-official, gemini-3.1-flash-image-preview. Live discovery requires a key and can include additional **discovery-only** models. Discovery is not a promise of generation support.
+Bundled runnable profiles: gpt-image-2.5-flare, gpt-image-2.5-sunburst, gpt-image-2.6-flare, gpt-image-2.6-sunburst, gemini-nano-banana-3, gpt-image-2, gpt-image-2-official, gemini-3.1-flash-image-preview. Live discovery requires a key and can include additional **discovery-only** models. Discovery is not a promise of generation support.
 
 Public pricing requests never send credentials. Use returned `effective_rates` with their units and timestamps; missing fields are not free and discounts are not applied twice. GPT Image 2.5 bills actual token usage. Public default-group prices can differ from account charges. Legacy per-image quotes are explicitly labeled unverified. [Model and pricing details](imagegen/references/models-and-pricing.md).
 
